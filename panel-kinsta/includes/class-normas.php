@@ -3584,9 +3584,40 @@ class SWPK_Normas {
 			return [ 'estado' => self::SIN_DATO, 'detalle' => 'La plataforma no contestó las excepciones.' ];
 		}
 
-		return 0 === (int) $n
-			? [ 'estado' => self::CUMPLE, 'detalle' => 'No hay ninguna excepción puesta.' ]
-			: [ 'estado' => self::FALLA, 'detalle' => sprintf( 'Hay %d excepción(es). Cada una apaga la protección para lo que diga su regla; conviene revisar si todavía hacen falta.', (int) $n ) ];
+		// Una revisión guardada antes de la 0.20.2 trae el total y nada más.
+		// Con eso no se puede separar la del panel, así que se contesta lo de
+		// antes: dar por buena una cuenta que no se midió sería inventarla.
+		// Se arregla solo en la revisión siguiente.
+		if ( ! isset( $v['bots_ajenas'] ) ) {
+			return 0 === (int) $n
+				? [ 'estado' => self::CUMPLE, 'detalle' => 'No hay ninguna excepción puesta.' ]
+				: [ 'estado' => self::FALLA, 'detalle' => sprintf( 'Hay %d excepción(es). Cada una apaga la protección para lo que diga su regla; conviene revisar si todavía hacen falta.', (int) $n ) ];
+		}
+
+		$ajenas = (int) $v['bots_ajenas'];
+
+		// La excepción del panel no cuenta. Es la que le deja medir el sitio:
+		// sin ella vuelve el 403 y 24 normas se quedan sin dato. Ver decisión
+		// 35, y el mismo párrafo en inv_inactivos para el tema padre.
+		if ( 0 === $ajenas ) {
+			return [
+				'estado'  => self::CUMPLE,
+				'detalle' => (int) $n > 0
+					? 'Solo está la del panel, que es la que le deja medir este sitio.'
+					: 'No hay ninguna excepción puesta.',
+			];
+		}
+
+		$lista = (array) ( $v['bots_lista'] ?? [] );
+
+		return [
+			'estado'  => self::FALLA,
+			'detalle' => sprintf(
+				'%s: %s. Cada una apaga la protección para lo que diga su regla; conviene revisar si todavía hace falta.',
+				1 === $ajenas ? 'Hay 1 excepción que no es la del panel' : sprintf( 'Hay %d excepciones que no son la del panel', $ajenas ),
+				$lista ? implode( ', ', $lista ) : 'no se guardó cuáles'
+			),
+		];
 	}
 
 	private static function comprobar_rev_sftp( array $r, ?object $sitio ): array {

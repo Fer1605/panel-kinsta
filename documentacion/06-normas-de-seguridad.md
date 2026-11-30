@@ -64,6 +64,9 @@ pero apagados, el estado del sitio, y las versiones de WordPress y de PHP.
 > «Instalados pero apagados» salta dos cosas a propósito: los mu-plugins del
 > hosting y el **tema padre** del tema activo. Las dos están instaladas y no
 > activas, y ninguna se puede borrar. Decisión 34.
+>
+> Y «no hay excepciones en la protección contra bots» salta **la del panel**,
+> que es la que le deja medir el sitio. Decisión 35.
 
 **La sonda externa** (`SWPK_Sonda`). Veinticuatro normas que preguntan,
 literalmente, qué ve un desconocido desde internet: archivos que no deberían

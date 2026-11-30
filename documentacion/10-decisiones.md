@@ -754,3 +754,63 @@ padre— son el mismo caso y están escritas con el mismo comentario a propósit
 ejecuta en cada visita, así que una falla conocida en el tema padre es un
 riesgo real y vivo, no un archivo dormido. Ahí «no se puede borrar» no es
 motivo para callarse: es motivo para actualizarlo.
+
+---
+
+## 35. El panel estaba denunciando su propio gafete
+
+**30 de noviembre de 2026**, el mismo día que la 34 y por el mismo motivo de
+fondo. La norma «no hay excepciones abiertas en la protección contra bots»
+fallaba en 95 de los 97 sitios nuestros.
+
+Al leer las reglas de verdad —cosa que el panel no hacía, porque guardaba
+`count()` y tiraba el contenido— resultó que **la única excepción de 94 de
+esos sitios es la nuestra**:
+
+```json
+{"id":"user_agent:skip:panelkinsta","type":"user_agent",
+ "action":"skip","value":"panelkinsta"}
+```
+
+Es la salida del 403 de Cloudflare, aplicada en toda la cuenta. Y funciona: el
+día que se miró, la sonda había medido 105 sitios sin dejar ninguno en «sin
+dato».
+
+### Por qué no se quita, aunque sea lo que la norma pide
+
+Porque es lo que deja medir. Quitarla devuelve el 403 y con él **24 normas sin
+dato en los 95 sitios**: unas 2.300 mediciones. Se cambiarían 94 renglones en
+verde por 2.300 huecos, y por la regla de la casa esos huecos no se pintan como
+sanos, se pintan como «no lo sé». La pantalla quedaría peor que antes.
+
+### Lo que se hizo
+
+- `SWPK_Revision` guarda ahora **tres cosas** donde guardaba una: el total, las
+  que no son del panel, y una lista corta de esas en palabras —«IP
+  179.5.80.161»— para que se lean sin abrir Kinsta.
+- `comprobar_rev_excepciones` juzga por las ajenas. Con cero ajenas cumple, y
+  lo dice: *«Solo está la del panel, que es la que le deja medir este sitio»*.
+- Una revisión guardada antes de esta versión no trae el dato nuevo, y
+  entonces **se contesta lo de antes**. Dar por buena una cuenta que no se
+  midió sería inventarla; se arregla sola en la revisión siguiente.
+
+**Medido:** 94 sitios pasan a cumplir. Queda uno fallando,
+`www.luminare.com.sv`, con cinco excepciones por IP que nadie ha explicado — y
+ahí la norma está haciendo exactamente lo que tiene que hacer.
+
+### La familia a la que pertenece esto
+
+Es la **tercera** vez que el panel marca algo que él mismo sabe que tiene que
+estar:
+
+| | Qué marcaba | Por qué no se puede quitar |
+|---|---|---|
+| mu-plugins del hosting | «instalado pero apagado» | No son nuestros ni se pueden borrar |
+| Tema padre (decisión 34) | «instalado pero apagado» | WordPress carga su código; borrarlo tumba el sitio |
+| Excepción del panel | «hay una excepción» | Es la que deja medir; sin ella, 24 normas ciegas |
+
+**La regla que deja:** antes de dar por buena una norma que acabe diciendo
+«quitá esto», hay que preguntarse si lo que señala es algo que pusimos
+nosotros a propósito. Y si el panel no guarda lo suficiente para contestar esa
+pregunta —aquí guardaba un número en vez de las reglas—, el arreglo empieza por
+guardar más, no por discutir el veredicto.

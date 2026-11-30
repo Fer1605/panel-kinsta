@@ -68,6 +68,19 @@ class SWPK_Revision {
 	/** Por qué sitio iba la última vuelta. Ver correr(). */
 	private const CURSOR = 'swpk_revision_cursor';
 
+	/**
+	 * El gafete del panel dentro de la protección contra bots.
+	 *
+	 * El panel entra a los sitios como lo que es —un programa—, así que la
+	 * protección de Kinsta lo bloqueaba: 403 con la página de Cloudflare, y 24
+	 * normas sin poder medirse en toda la cartera. La salida fue una excepción
+	 * por User-Agent, puesta en los 95 sitios de la cuenta.
+	 *
+	 * Esa excepción tiene que estar y está anotada. Contarla como un agujero es
+	 * denunciar lo único que permite medir. Ver decisión 35.
+	 */
+	private const EXCEPCION_DEL_PANEL = 'panelkinsta';
+
 	/** El reloj de respaldo y la cola, igual que en la sonda. Ver SWPK_Relevo. */
 	public const HOOK_TANDA = 'swpk_revision_tanda';
 
@@ -419,13 +432,17 @@ class SWPK_Revision {
 		$codigos   = $pedir( $base . '/analytics/response-codes', [ 'company_id' => $empresa, 'time_span' => '24_hours' ] );
 		$registro  = $pedir( $base . '/logs', [ 'file_name' => 'access', 'lines' => 2000 ] );
 
+		$excepciones = self::leer_excepciones( $excep );
+
 		$uno = [
 			'cuando'        => current_time( 'mysql' ),
 			'fallos'        => $fallos,
 			'https'         => null === $https ? null : (string) ( $https['force_https_status'] ?? '' ),
 			'bots_nivel'    => null === $nivel ? null : (string) ( $nivel['bot_protection']['level'] ?? '' ),
 			'bots_ia'       => null === $ia ? null : (string) ( $ia['bot_protection']['ai_crawlers_blocking'] ?? '' ),
-			'bots_excep'    => null === $excep ? null : count( (array) ( $excep['bot_protection']['exception_rules'] ?? [] ) ),
+			'bots_excep'    => $excepciones['total'],
+			'bots_ajenas'   => $excepciones['ajenas'],
+			'bots_lista'    => $excepciones['lista'],
 			'ssh_abierto'   => null === $ssh ? null : (bool) ( $ssh['environment']['active_container']['is_ssh_enabled'] ?? false ),
 			'ips_sftp'      => null === $ips ? null : count( (array) ( $ips['environment']['active_container']['sftp_ip_allowlist'] ?? [] ) ),
 			'sftp_extra'    => null === $sftp ? null : count( (array) ( $sftp['environment']['additional_sftp_accounts'] ?? [] ) ),
@@ -440,6 +457,57 @@ class SWPK_Revision {
 		set_transient( self::CACHE . $sitio_id, $uno, self::VIDA );
 
 		return $uno;
+	}
+
+	/**
+	 * Las excepciones de la protección contra bots, en dos montones.
+	 *
+	 * La diferencia es todo: la del panel tiene que estar, y cualquier otra es
+	 * un permiso que alguien puso un día y que conviene revisar. Guardar solo
+	 * el total las volvía indistinguibles, y con eso la norma falló en 94
+	 * sitios por culpa de nuestro propio gafete.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private static function leer_excepciones( ?array $r ): array {
+		if ( null === $r ) {
+			return [ 'total' => null, 'ajenas' => null, 'lista' => [] ];
+		}
+
+		$reglas = (array) ( $r['bot_protection']['exception_rules'] ?? [] );
+		$ajenas = [];
+
+		foreach ( $reglas as $regla ) {
+			$tipo  = strtolower( (string) ( $regla['type'] ?? '' ) );
+			$valor = (string) ( $regla['value'] ?? '' );
+
+			if ( 'user_agent' === $tipo && str_contains( strtolower( $valor ), self::EXCEPCION_DEL_PANEL ) ) {
+				continue;
+			}
+
+			$ajenas[] = self::nombre_de_excepcion( $tipo, $valor, (string) ( $regla['action'] ?? '' ) );
+		}
+
+		return [
+			'total'  => count( $reglas ),
+			'ajenas' => count( $ajenas ),
+			'lista'  => array_slice( $ajenas, 0, 6 ),
+		];
+	}
+
+	/** Una excepción dicha en palabras, para que se lea sin abrir Kinsta. */
+	private static function nombre_de_excepcion( string $tipo, string $valor, string $accion ): string {
+		$nombre = match ( $tipo ) {
+			'ip'         => 'IP ' . $valor,
+			'user_agent' => 'navegador «' . $valor . '»',
+			default      => ( '' !== $tipo ? $tipo : 'regla' ) . ' «' . $valor . '»',
+		};
+
+		// Casi todas dejan pasar. Si alguna hace otra cosa que se vea, porque
+		// esta norma habla de permisos y un bloqueo no es un permiso.
+		return ( 'skip' === strtolower( $accion ) || '' === $accion )
+			? $nombre
+			: $nombre . ' (' . $accion . ')';
 	}
 
 	/**
