@@ -1281,6 +1281,20 @@ Al **30 de noviembre** hay tres cosas que no esperan a que nadie decida nada:
   una el jefe**; mientras no lo una, el tema del jefe sigue reventando en las
   tiendas con el esquema viejo de HPOS.
 
+  **Y salió una cosa que conviene no olvidar: el PR #1 dejó fuera un commit.**
+  Se unió el 19 de noviembre a las 15:42, y a las 17:54 se empujó a esa misma
+  rama `651f2f1`, «Los readmes, al día con lo que hace el tema ahora» — el que
+  se hizo justo porque el jefe dijo que los readmes se habían quedado atrás.
+  El PR ya estaba cerrado, así que ese commit quedó colgando en
+  `agente-en-el-tema` y nunca llegó a `main`. Resultado: el `README.md` del
+  repositorio del jefe **no menciona el agente en ninguna parte** —ni en el
+  árbol de la estructura, ni en el registro de cambios—. Va recuperado como
+  tercer commit del PR #2, y al día con 2.6.2 y 2.6.3.
+
+  **La lección, para la próxima:** empujar a una rama después de que su PR se
+  unió no manda nada. Hay que mirar `git merge-base --is-ancestor <commit>
+  main` antes de dar por entregado algo que se subió a una rama del jefe.
+
 ### La zona horaria — urgente, y es decisión de Fer
 
 **El WordPress del panel está en UTC y Guatemala es UTC−6, así que todos los
