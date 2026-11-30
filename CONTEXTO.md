@@ -3,9 +3,11 @@
 Este archivo existe para una sola cosa: **que puedas abrir un chat nuevo,
 pasarle esto, y que arranque sabiendo lo mismo que sabe el chat de hoy.**
 
-Fecha de corte: **26 de noviembre de 2026.** Lo que diga de versiones,
-cantidades y pendientes era cierto ese día; lo que diga de reglas y de cómo
-está armado el panel no cambia.
+Fecha de corte: **27 de noviembre de 2026**, repasado el **30 de noviembre**
+(desde el 27 no se tocó una línea de código; lo que cambió es que hay cosas con
+fecha encima, y están al principio de §6). Lo que diga de versiones, cantidades
+y pendientes era cierto ese día; lo que diga de reglas y de cómo está armado el
+panel no cambia.
 
 ## Cómo usar este archivo
 
@@ -14,8 +16,54 @@ está armado el panel no cambia.
   a todo lo demás.
 - **Si el chat no tiene la carpeta**, pegá este archivo completo. No trae
   nombres de clientes ni contraseñas, así que se puede pegar en cualquier lado.
-- **Lo que este archivo no es:** el manual. El manual son los 14 archivos de
-  `documentacion/`, y este archivo dice cuál abrir para qué.
+- **Lo que este archivo no es:** el manual. El manual son los **16 archivos
+  numerados** de `documentacion/` más su índice, y este archivo dice cuál abrir
+  para qué.
+
+---
+
+## 0. Si esto se abre desde otra cuenta o en otra computadora
+
+Esta sección se agregó el **30 de noviembre de 2026**, porque viene un cambio
+de cuenta y el trabajo tiene que poder seguir desde cero en otra parte.
+
+**El repositorio no lleva todo, y lo que no lleva es justo lo que hace falta
+para terminar los pendientes.** Un `git clone` trae el código y el manual. No
+trae qué sitio es cada cuál, ni las contraseñas de los sitios locales, ni lo
+que pidió el jefe palabra por palabra, ni las mediciones con dominios de
+clientes: todo eso está en `.gitignore` a propósito, porque el repositorio es
+público. La lista completa de esos archivos está en §2, «No va al
+repositorio».
+
+Entonces el orden es este:
+
+1. **Copiar la carpeta entera, no clonarla.** `/Users/fer/PROYECTOS/PANEL KINSTA`
+   tal cual, con los `REUNION-*.md`, los `INFORME-*.md`, `NORMAS-catalogo.md`,
+   `KINSTA-pedido-de-desbloqueo.md`, `PRUEBAS.md`, `PLAN.md`, `FASE-1.md`,
+   `analisis-reuniones/` y `docs/`. En disco o por AirDrop. **Por correo no**:
+   llevan nombres y correos de clientes.
+2. **Decirle al chat nuevo:** «leé `CONTEXTO.md` y seguimos». Con eso tiene
+   esto y los enlaces a todo lo demás.
+3. Si el chat nuevo **no** tiene la carpeta, pegarle este archivo completo. No
+   trae nombres de clientes ni contraseñas.
+
+**Lo que no vive en ningún archivo y hay que volver a tener a mano** en la
+máquina nueva — ninguna de estas cosas está en el repositorio, y es a
+propósito:
+
+| Qué hace falta | Cómo se recupera |
+|---|---|
+| **La llave de la API de Kinsta** | Ya está guardada dentro del panel, en sus ajustes. No se copia a ningún archivo. Si hay que rehacerla, sale de MyKinsta. |
+| **`terminus` y la cuenta de Pantheon** | Es la única forma de desplegar. Instalarlo y hacer `terminus auth:login` otra vez. |
+| **Una llave SSH autorizada en Kinsta** | La de esta Mac ya está autorizada en la cuenta. Una máquina nueva tiene que subir su llave pública en MyKinsta, o no se puede repartir el agente ni entrar a los sitios. |
+| **El WordPress local** (`localhost:8882` el panel, `8883` el sitio de prueba) | Se levanta de nuevo. La guía y las contraseñas están en `PRUEBAS.md`, que no va al repositorio. |
+| **GitHub** | `https://github.com/Fer1605/panel-kinsta.git` es el del panel. El tema del jefe es otro repositorio: `soydiazweb/hello-elementor-child`. |
+| **El git de Pantheon** | Sale de `terminus connection:info solucionweb.dev --field=git_url`. |
+
+**Y la advertencia que no se puede olvidar en la máquina nueva:** el
+repositorio del panel es **público**. Se revisa el `.gitignore` antes de cada
+commit. Ya pasó dos veces que se escaparon nombres de clientes dentro de un
+texto.
 
 ---
 
@@ -98,8 +146,14 @@ la máquina y nada más:
   mismo texto del PDF «Panel Kinsta - que estaba roto y como quedo.pdf». Si
   alguien pregunta «¿por qué no funcionaba?», es este. Trae al principio un
   bloque «para arrancar un chat nuevo» y al final la lista de lo que falta.
+- `INFORME-2026-11-25b-lo-que-encontre.md` — el segundo barrido del 25. Es el
+  que trae **la tabla de a qué hora sale hoy cada aviso** por la zona horaria
+  en UTC, y el detalle de los dos pasos para arreglarla.
 - `REUNION-2026-11-19-lo-que-pidio.md` — **los 49 pedidos del jefe** de la
   reunión anterior, uno por uno, textuales, cada uno con su estado.
+- `KINSTA-pedido-de-desbloqueo.md` — el mensaje para soporte de Kinsta por el
+  bloqueo del cortafuegos, la prueba de dos minutos que se puede hacer antes en
+  MyKinsta y las tres salidas si dicen que no.
 - `REUNION-2026-11-18-panel.md`, `REUNION-2026-11-18-gustavo.md` — las dos
   reuniones anteriores.
 - `NORMAS-catalogo.md` — las 73 normas con mediciones reales, por dominio.
@@ -153,6 +207,9 @@ Reglas de Fer, que valen igual en un chat nuevo:
 ---
 
 ## 5. Estado al 27 de noviembre de 2026
+
+Repasado el 30: **el código está igual que el 27**, la 0.20.0 sigue sin pasar a
+producción, y las fechas que se venían encima están al principio de §6.
 
 | | Versión | Dónde está |
 |---|---|---|
@@ -1169,6 +1226,24 @@ Tablas a la versión 14: `grupo_a_mano`, `ausencias`, `de_baja`, `de_baja_en`.
 
 ## 6. Lo que queda pendiente
 
+### Lo primero, porque tiene fecha
+
+Al **30 de noviembre** hay tres cosas que no esperan a que nadie decida nada:
+
+1. **La 0.20.0 no está en producción.** Está probada en `test`. Falta
+   `terminus env:deploy solucionweb.live --cc`, y **desplegar a producción
+   necesita un sí explícito de Fer**. En producción sigue corriendo la 0.19.8,
+   o sea sin lo de los sitios suspendidos.
+2. **El semanal a las asesoras era hoy, lunes 30, a las 07:00 — y con la zona
+   horaria todavía en UTC le salió a la 1:00 de la mañana.** Es el primer envío
+   real a personas. Hay que abrir **Correos → Bitácora** y comprobar que salió,
+   a quién le llegó y qué decía. La causa de la hora corrida está más abajo, en
+   «La zona horaria».
+3. **El mensual a clientes sale mañana, 1 de diciembre**, a los administradores
+   de cada sitio nuestro con movimientos en noviembre. **Va a clientes
+   reales.** Conviene leer unos cuantos en Correos → Bitácora antes de esa
+   fecha; si algo se ve mal, el interruptor por aviso para solo a ese.
+
 ### Esperando a otra persona
 
 - **El agente dentro del tema hijo: probado el 26, y hay que mandarle una
@@ -1191,9 +1266,11 @@ Tablas a la versión 14: `grupo_a_mano`, `ausencias`, `de_baja`, `de_baja_en`.
      con el panel apagado seguía llamando al panel. El candado se movió dentro
      de `enviar()`, que es la puerta por donde pasan todas.
 
-  La corrección está probada y empaquetada en `hello-elementor-child-2.6.2.zip`
-  (no va al repositorio: es el tema del jefe), con el detalle en
-  `documentacion/15-el-agente-en-el-child-theme.md`. **Falta mandársela**: no
+  La corrección está probada y empaquetada. El paquete que está en la carpeta
+  es **`hello-elementor-child-2.6.3.zip`**, que lleva las dos correcciones de
+  la 2.6.2 **más el registro de actividad**; no va al repositorio, porque es el
+  tema del jefe. El detalle de qué se tocó, versión por versión, está en
+  `documentacion/15-el-agente-en-el-child-theme.md`. **Falta mandárselo**: no
   se abrió PR todavía.
 
 ### La zona horaria — urgente, y es decisión de Fer

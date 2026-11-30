@@ -20,6 +20,12 @@ vive, en qué estado está hoy, qué queda pendiente y cuál de estos archivos
 abrir para qué. Está escrito justamente para pasárselo a un chat que empieza
 de cero.
 
+Y si estás llegando **desde otra cuenta o en otra computadora**, la §0 de ese
+archivo dice qué se necesita en la máquina nueva y, sobre todo, **qué no viene
+con el repositorio**: este repositorio es público, así que todo lo que lleva
+nombres de clientes, contraseñas o citas de reuniones se quedó fuera a
+propósito y hay que copiarlo aparte.
+
 ## Por dónde empezar
 
 Si solo vas a leer tres, que sean estos, en este orden:
