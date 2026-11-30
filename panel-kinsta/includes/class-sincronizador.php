@@ -230,6 +230,7 @@ class SWPK_Sincronizador {
 					'es_vulnerable'      => $fila['es_vulnerable'] ? 1 : 0,
 					'auto_update'        => $fila['auto_update'],
 					'activo'             => $fila['activo'] ? 1 : 0,
+					'es_padre'           => ! empty( $fila['es_padre'] ) ? 1 : 0,
 					'escaneado_en'       => $frescura[ $sitio_id ] ?? null,
 				]
 			);

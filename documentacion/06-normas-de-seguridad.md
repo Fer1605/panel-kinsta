@@ -61,6 +61,10 @@ guarda. Volver a pedirlas al hosting serían 108 peticiones para traer lo que
 está en la base. Son los plugins en versión con falla conocida, los instalados
 pero apagados, el estado del sitio, y las versiones de WordPress y de PHP.
 
+> «Instalados pero apagados» salta dos cosas a propósito: los mu-plugins del
+> hosting y el **tema padre** del tema activo. Las dos están instaladas y no
+> activas, y ninguna se puede borrar. Decisión 34.
+
 **La sonda externa** (`SWPK_Sonda`). Veinticuatro normas que preguntan,
 literalmente, qué ve un desconocido desde internet: archivos que no deberían
 estar donde se pueden bajar, y cómo viaja y cómo se enmarca la página. Son unas

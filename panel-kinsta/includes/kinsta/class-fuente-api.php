@@ -252,6 +252,14 @@ class SWPK_Fuente_Api implements SWPK_Fuente {
 					&& '' !== $disponible
 					&& SWPK_Versiones::es_menor( $version, $disponible );
 
+				// Kinsta devuelve tres estados para un tema, no dos: "active",
+				// "inactive" y "parent". Un tema padre está instalado y no
+				// activo, pero WordPress carga su código igual —el hijo lo
+				// necesita— y borrarlo tumba el sitio. Tirar ese "parent" y
+				// quedarnos con "no está activo" es lo que hacía que la norma
+				// de módulos apagados denunciara hello-elementor en 86 sitios.
+				$estado_modulo = strtolower( (string) ( $item['status'] ?? '' ) );
+
 				$filas[] = [
 					'sitio_id'           => (string) $sitio['sitio_id'],
 					'sitio_nombre'       => (string) $sitio['nombre_visible'],
@@ -264,7 +272,8 @@ class SWPK_Fuente_Api implements SWPK_Fuente {
 					'hay_actualizacion'  => $hay,
 					'es_vulnerable'      => (bool) ( $item['is_version_vulnerable'] ?? false ),
 					'auto_update'        => (string) ( $item['auto_update_type'] ?? '' ),
-					'activo'             => 'active' === strtolower( (string) ( $item['status'] ?? '' ) ),
+					'activo'             => 'active' === $estado_modulo,
+					'es_padre'           => 'parent' === $estado_modulo,
 				];
 			}
 		}

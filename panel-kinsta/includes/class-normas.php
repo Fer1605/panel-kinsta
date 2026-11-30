@@ -3338,6 +3338,19 @@ class SWPK_Normas {
 				continue;
 			}
 
+			// Y el tema padre tampoco. Un tema padre está instalado y no activo
+			// por definición —el activo es el hijo—, pero WordPress carga su
+			// código en cada visita y borrarlo deja el sitio en blanco. Es el
+			// mismo caso que los mu-plugins: no se puede apagar, así que
+			// contarlo no es un hallazgo, es ruido. Kinsta lo dice con
+			// status "parent" y el panel lo guarda en es_padre.
+			//
+			// Sin esto la norma denunciaba hello-elementor en 86 de los 97
+			// sitios nuestros, y hacerle caso habría tumbado los 86.
+			if ( (int) ( $f->es_padre ?? 0 ) ) {
+				continue;
+			}
+
 			$apagados[] = (string) ( $f->titulo ?: $f->slug );
 		}
 

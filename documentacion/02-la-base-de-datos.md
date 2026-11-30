@@ -60,6 +60,7 @@ la historia la construye el panel guardando una foto diaria y comparándolas.
 | `fecha`, `sitio_id`, `tipo`, `slug` | **Clave única.** `tipo` es `plugin` o `theme` |
 | `titulo`, `version`, `version_disponible` | El módulo y sus versiones |
 | `hay_actualizacion`, `es_vulnerable` | Lo que dice el hosting |
+| `es_padre` | Si es el **tema padre** del tema activo. Está instalado y no activo, pero su código corre en cada visita y borrarlo tumba el sitio. Ver decisión 34 |
 | `auto_update` | Si se actualiza solo |
 | `activo` | Si está activo en el sitio |
 | `escaneado_en` | Cuándo lo miró el hosting |

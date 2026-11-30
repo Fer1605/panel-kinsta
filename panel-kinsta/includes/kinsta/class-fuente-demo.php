@@ -161,6 +161,8 @@ class SWPK_Fuente_Demo implements SWPK_Fuente {
 					'es_vulnerable'      => $hay_actualizacion && $vulnerable_en_vieja,
 					'auto_update'        => $atrasado ? '' : 'Kinsta Automatic Update',
 					'activo'             => true,
+					// El demo no inventa temas padre: ninguno lo es.
+					'es_padre'           => false,
 				];
 			}
 		}

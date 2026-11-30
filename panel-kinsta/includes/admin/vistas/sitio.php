@@ -606,7 +606,9 @@ $url_pestana = static fn( string $s ) => add_query_arg(
 							// Lo del hosting se carga siempre y no se puede
 							// desactivar en el escritorio: la API lo devuelve
 							// como «inactive» por eso, no porque esté apagado.
-							if ( isset( $h['activo'] ) && 0 === (int) $h['activo']
+							if ( ! empty( $h['es_padre'] ) ) : ?>
+								· tema padre
+							<?php elseif ( isset( $h['activo'] ) && 0 === (int) $h['activo']
 								&& SWPK_QueHacer::se_puede_apagar( (string) $h['slug'] ) ) : ?>
 								· apagado
 							<?php endif; ?>

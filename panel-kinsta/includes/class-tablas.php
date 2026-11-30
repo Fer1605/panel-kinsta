@@ -33,7 +33,7 @@ defined( 'ABSPATH' ) || exit;
 
 class SWPK_Tablas {
 
-	public const VERSION = 19;
+	public const VERSION = 20;
 
 	public static function tabla( string $nombre ): string {
 		global $wpdb;
@@ -104,6 +104,7 @@ class SWPK_Tablas {
 				es_vulnerable TINYINT(1) NOT NULL DEFAULT 0,
 				auto_update VARCHAR(64) NOT NULL DEFAULT '',
 				activo TINYINT(1) NOT NULL DEFAULT 1,
+				es_padre TINYINT(1) NOT NULL DEFAULT 0,
 				escaneado_en DATETIME NULL,
 				PRIMARY KEY (id),
 				UNIQUE KEY foto (fecha, sitio_id, tipo, slug),

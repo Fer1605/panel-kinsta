@@ -695,3 +695,62 @@ y con eso «medí» que dos tablas se salían 680 y 99 px de su tarjeta. A 1280 
 las dos estaban bien. Así que cada barrido de maquetado empieza leyendo
 `window.innerWidth` y lo dice junto al resultado: una cifra de desborde sin el
 ancho al lado es una cifra que no se puede creer.
+
+---
+
+## 34. Un tema padre no está apagado: está debajo
+
+**30 de noviembre de 2026.** La norma «no hay módulos instalados pero
+apagados» fallaba en 90 de los 97 sitios nuestros. En **86** lo que denunciaba
+era `hello-elementor`.
+
+`hello-elementor` es el **tema padre** de `hello-theme-child`, que es el tema
+activo. Un tema padre está instalado y no activo **por definición**: el activo
+es el hijo. Pero WordPress carga su código en cada visita —el hijo lo
+necesita— y borrarlo deja el sitio en blanco.
+
+O sea que la norma no estaba señalando un descuido: estaba pidiendo que
+tumbáramos 86 sitios.
+
+### Por qué pasaba, que es lo que importa
+
+Kinsta devuelve **tres** estados para un tema, no dos: `active`, `inactive` y
+`parent`. El panel los leía así:
+
+```php
+'activo' => 'active' === strtolower( $item['status'] ),
+```
+
+Eso es correcto para `activo` y **tira la tercera posibilidad**. Un `parent`
+caía en el mismo cajón que un tema de verdad apagado, y a partir de ahí no
+había forma de distinguirlos: la información se había perdido al entrar.
+
+Es el mismo error que ya estaba resuelto para los mu-plugins del hosting, que
+el comprobador salta «porque no son nuestros ni se pueden borrar». Al tema
+padre le falta exactamente el mismo párrafo.
+
+### Lo que se hizo
+
+- La fuente guarda `es_padre` cuando el estado es `parent`.
+- `swpk_fotos` tiene una columna nueva, `es_padre`. Tablas en la **20**.
+- `comprobar_inv_inactivos` lo salta, con el motivo escrito al lado.
+- La ficha de un sitio dice «· tema padre» donde antes decía «· apagado».
+
+**Medido:** 30 sitios pasan de fallar a cumplir —ahí el tema padre era lo
+único de la lista— y en 55 más el hallazgo se queda pero sin el renglón falso.
+Los 5 restantes no lo mencionaban.
+
+### La regla que deja
+
+**Cuando la plataforma manda tres valores y el panel guarda un booleano, lo
+que se pierde no se recupera después.** Si una norma puede acabar diciendo
+«borrá esto», el comprobador tiene que poder distinguir «esto se puede borrar»
+de «esto no». Las dos excepciones que hay hoy —mu-plugins del hosting y tema
+padre— son el mismo caso y están escritas con el mismo comentario a propósito.
+
+### Lo que NO se tocó, y por qué
+
+`sin_vulnerables` sigue contando el tema padre. Es deliberado: su código se
+ejecuta en cada visita, así que una falla conocida en el tema padre es un
+riesgo real y vivo, no un archivo dormido. Ahí «no se puede borrar» no es
+motivo para callarse: es motivo para actualizarlo.

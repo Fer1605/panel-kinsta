@@ -261,6 +261,7 @@ class SWPK_Riesgo {
 					'auto_update'        => $fila->auto_update,
 					'tipo'               => $fila->tipo,
 					'activo'             => (int) $fila->activo,
+					'es_padre'           => (int) ( $fila->es_padre ?? 0 ),
 				];
 				continue;
 			}
@@ -280,6 +281,7 @@ class SWPK_Riesgo {
 					'auto_update'        => $fila->auto_update,
 					'tipo'               => $fila->tipo,
 					'activo'             => (int) $fila->activo,
+					'es_padre'           => (int) ( $fila->es_padre ?? 0 ),
 				];
 				continue;
 			}
@@ -296,6 +298,7 @@ class SWPK_Riesgo {
 					'auto_update'        => $fila->auto_update,
 					'tipo'               => $fila->tipo,
 					'activo'             => (int) $fila->activo,
+					'es_padre'           => (int) ( $fila->es_padre ?? 0 ),
 				];
 			}
 		}
