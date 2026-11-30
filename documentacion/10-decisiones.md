@@ -794,9 +794,10 @@ sanos, se pintan como «no lo sé». La pantalla quedaría peor que antes.
   entonces **se contesta lo de antes**. Dar por buena una cuenta que no se
   midió sería inventarla; se arregla sola en la revisión siguiente.
 
-**Medido:** 94 sitios pasan a cumplir. Queda uno fallando,
-`www.luminare.com.sv`, con cinco excepciones por IP que nadie ha explicado — y
-ahí la norma está haciendo exactamente lo que tiene que hacer.
+**Medido:** 94 sitios pasan a cumplir. Queda **uno** fallando, con cinco
+excepciones por IP que nadie ha explicado — y ahí la norma está haciendo
+exactamente lo que tiene que hacer. Cuál es, en el archivo de limpieza, que no
+va al repositorio.
 
 ### La familia a la que pertenece esto
 
@@ -814,3 +815,74 @@ estar:
 nosotros a propósito. Y si el panel no guarda lo suficiente para contestar esa
 pregunta —aquí guardaba un número en vez de las reglas—, el arreglo empieza por
 guardar más, no por discutir el veredicto.
+
+---
+
+## 36. La norma de contraseñas de aplicación contaba usuarios
+
+**30 de noviembre de 2026.** La norma «las contraseñas de aplicación están
+contadas» fallaba en 95 de los 97 sitios nuestros, y en dos daba cifras que
+asustaban: 2.469 en uno y 1.233 en otro.
+
+Ninguna de esas cifras era de contraseñas. **Eran usuarios.**
+
+### El error, que cabe en una línea
+
+```php
+$app += count( (array) get_user_meta( $id, '_application_passwords', true ) );
+```
+
+Un usuario **sin** contraseñas de aplicación no tiene esa meta, y
+`get_user_meta( …, true )` devuelve **cadena vacía**, no un array. Y
+`count( (array) '' )` es **1**, porque `(array) ''` da `[ '' ]`.
+
+O sea que cada usuario sin contraseñas sumaba una. La cifra era, casi
+exactamente, el número de usuarios del sitio — y como todos los sitios tienen
+usuarios, la norma fallaba en todos.
+
+### Comprobado en tres sitios, por SSH
+
+| | Usuarios | Contraseñas de verdad | Decía el panel |
+|---|---|---|---|
+| Sitio A | 163 | **0** | 163 |
+| Sitio B | 1.238 | **0** | 1.233 |
+| Sitio C | 2.460 | **16**, en 7 cuentas | 2.469 |
+
+El tercero cuadra al dígito: 2.460 − 7 + 16 = 2.469. Los 7 usuarios que sí
+tienen contraseñas dejan de sumar 1 cada uno y suman las suyas.
+
+(Cuáles son los tres, en el archivo de limpieza. Aquí no: el repositorio es
+público.)
+
+### Lo que se hizo
+
+```php
+$claves = get_user_meta( (int) $id, '_application_passwords', true );
+$app   += is_array( $claves ) ? count( $claves ) : 0;
+```
+
+Agente **0.7.1**. No llega a ningún sitio hasta que se reparta.
+
+**Y la misma línea está en la copia del agente dentro del tema hijo del jefe**
+(`hello-elementor-child`, repositorio aparte). Hay que arreglarla ahí también o
+los sitios que llevan el tema seguirán contando usuarios.
+
+### La regla que deja
+
+**Un número que nadie ha mirado por dentro no es un dato, es una suposición.**
+Esta norma llevaba doce días en pantalla diciendo que había miles de
+contraseñas de aplicación y nadie entró a un sitio a contarlas. La primera vez
+que se hizo, el error apareció en diez minutos.
+
+Y es la cuarta de la familia de las decisiones 34 y 35, pero con una
+diferencia que importa: las otras tres marcaban algo real y lo juzgaban mal.
+**Esta se inventaba la cifra.**
+
+### Lo que encontró de verdad, que es aparte
+
+Entrar al sitio C a contarlas destapó lo que la cifra falsa tapaba: siete
+cuentas de suscriptor con nombres de spam, dadas de alta en julio de
+2023, con dieciséis contraseñas de aplicación entre todas. Dos se usaron desde
+fuera —146.70.175.30 el 14 de octubre de 2026 y 176.53.159.25 el 27 de agosto—
+y la última se creó el 28 de julio de 2026. Eso no es una norma que falla: es
+una puerta abierta, y va por su cuenta.

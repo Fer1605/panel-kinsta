@@ -217,10 +217,25 @@ class SWA_Fondo {
 
 		// Contraseñas de aplicación: se saltan la verificación en dos pasos, así
 		// que conviene saber cuántas hay. Nunca cuáles.
+		//
+		// ─── El `is_array` no sobra: antes contaba usuarios ─────────────────
+		//
+		// Un usuario SIN contraseñas de aplicación no tiene esa meta, y
+		// `get_user_meta( …, true )` devuelve cadena vacía, no array. El
+		// `(array) ''` de antes daba `[ '' ]`, que cuenta UNO. O sea que esta
+		// cifra era, casi exactamente, el número de usuarios del sitio.
+		//
+		// Comprobado el 30/11/2026 por SSH en tres sitios de la cartera: uno de
+		// 163 usuarios y 0 contraseñas, donde el panel decía 163; otro de 1.238
+		// usuarios y 0 contraseñas, donde decía 1.233; y uno de 2.460 usuarios
+		// con 16 contraseñas repartidas en 7 cuentas, donde decía 2.469, que es
+		// 2.460 − 7 + 16 exacto. La norma fallaba en los 95 sitios porque todos
+		// tienen usuarios. Cuáles son los tres, fuera del repositorio.
 		$app = 0;
 
 		foreach ( get_users( [ 'fields' => 'ID' ] ) as $id ) {
-			$app += count( (array) get_user_meta( (int) $id, '_application_passwords', true ) );
+			$claves = get_user_meta( (int) $id, '_application_passwords', true );
+			$app   += is_array( $claves ) ? count( $claves ) : 0;
 		}
 
 		return [
