@@ -1270,8 +1270,16 @@ Al **30 de noviembre** hay tres cosas que no esperan a que nadie decida nada:
   es **`hello-elementor-child-2.6.3.zip`**, que lleva las dos correcciones de
   la 2.6.2 **más el registro de actividad**; no va al repositorio, porque es el
   tema del jefe. El detalle de qué se tocó, versión por versión, está en
-  `documentacion/15-el-agente-en-el-child-theme.md`. **Falta mandárselo**: no
-  se abrió PR todavía.
+  `documentacion/15-el-agente-en-el-child-theme.md`.
+
+  **Ya está mandado.** El 30 de noviembre se abrió el **PR #2 de
+  `soydiazweb/hello-elementor-child`**, rama `agente-2.6.3-tienda-y-bitacora`,
+  con un commit por entrega (2.6.2 y 2.6.3) para que se puedan leer por
+  separado, y el mismo documento adjunto como `AGENTE-CAMBIOS.md` en la raíz
+  del tema. Se comprobó que el árbol de la rama es idéntico al del paquete que
+  se probó, y que los 16 archivos PHP compilan. **Ahora toca esperar a que lo
+  una el jefe**; mientras no lo una, el tema del jefe sigue reventando en las
+  tiendas con el esquema viejo de HPOS.
 
 ### La zona horaria — urgente, y es decisión de Fer
 
