@@ -3332,7 +3332,7 @@ class SWPK_Normas {
 		$apagados = [];
 
 		foreach ( $filas as $f ) {
-			// Los mu-plugins de la plataforma salen siempre como inactivos y no
+			// Los mu-plugins de la plataforma (hasta la 0.20.2 salían como inactivos) no
 			// son nuestros ni se pueden borrar. Contarlos sería ruido fijo.
 			if ( (int) $f->activo || ! SWPK_QueHacer::se_puede_apagar( (string) $f->slug ) ) {
 				continue;

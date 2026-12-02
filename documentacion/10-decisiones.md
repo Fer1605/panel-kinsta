@@ -886,3 +886,39 @@ cuentas de suscriptor con nombres de spam, dadas de alta en julio de
 fuera —146.70.175.30 el 14 de octubre de 2026 y 176.53.159.25 el 27 de agosto—
 y la última se creó el 28 de julio de 2026. Eso no es una norma que falla: es
 una puerta abierta, y va por su cuenta.
+
+---
+
+## 37. Un mu-plugin no está apagado: corre siempre
+
+**1 de diciembre de 2026.** Panel **0.20.3**, sin desplegar todavía.
+
+La norma «no hay módulos instalados pero apagados» seguía fallando en 59 de los
+97 sitios nuestros después de la decisión 34. En **22** el primer nombre de la
+lista era «SW · Elementor CLI logger silencioso», que es un mu-plugin nuestro y
+**está funcionando**: es el que hace que Elementor no imprima avisos en WP-CLI.
+
+### Por qué pasaba
+
+Es la misma raíz que la decisión 34. Para un plugin, Kinsta manda cuatro
+estados: `active`, `inactive`, `must-use` y `dropin`. El panel guardaba
+`activo = ('active' === status)`, así que un mu-plugin o un drop-in
+(`advanced-cache.php`) caían en el cajón de «apagado». Un mu-plugin no se puede
+apagar: WordPress lo carga en cada visita.
+
+### Lo que se hizo
+
+- La fuente guarda `activo = 1` cuando el estado es `active`, `must-use` o
+  `dropin`.
+- No hace falta columna nueva: a diferencia del tema padre, aquí «corre» es la
+  verdad, no una excepción.
+
+**Medido contra la API el 1 de diciembre:** de los 59 sitios que fallan,
+**26 pasan a cumplir** solo con esto. En los otros 33 el renglón falso
+desaparece y queda lo que de verdad está apagado.
+
+### Lo que cambia en otras pantallas, y está bien que cambie
+
+Los mu-plugins ahora cuentan como activos también en el inventario y en el
+riesgo. Una falla conocida en un mu-plugin es un riesgo vivo —su código corre—,
+igual que en el tema padre.

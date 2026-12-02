@@ -3,9 +3,9 @@
 Este archivo existe para una sola cosa: **que puedas abrir un chat nuevo,
 pasarle esto, y que arranque sabiendo lo mismo que sabe el chat de hoy.**
 
-Fecha de corte: **27 de noviembre de 2026**, repasado el **30 de noviembre**
-(desde el 27 no se tocó una línea de código; lo que cambió es que hay cosas con
-fecha encima, y están al principio de §6). Lo que diga de versiones, cantidades
+Fecha de corte: **1 de diciembre de 2026.** Lo último es la **limpieza de
+normas del 30**: está al principio de §5, y su plan entero en
+`NORMAS-plan-limpieza-2026-11-30.md` (no va al repositorio). Lo que diga de versiones, cantidades
 y pendientes era cierto ese día; lo que diga de reglas y de cómo está armado el
 panel no cambia.
 
@@ -206,7 +206,66 @@ Reglas de Fer, que valen igual en un chat nuevo:
 
 ---
 
-## 5. Estado al 27 de noviembre de 2026
+## 5. Estado al 1 de diciembre de 2026
+
+### Lo del 30 de noviembre: la limpieza de normas — SEGUIR AQUÍ
+
+**Para retomarlo, abrir primero `NORMAS-plan-limpieza-2026-11-30.md`.** Es el
+plan por fases, con lo hecho marcado y los comandos. El listado sitio por sitio
+está en `NORMAS-limpieza-2026-11-30.md`. Los dos llevan dominios de clientes y
+no van al repositorio.
+
+**Qué se pidió:** dejar limpias las normas de seguridad de los 97 sitios
+nuestros (`auto_update` + `desarrollo`), todas menos la verificación en dos
+pasos, que sigue apagada.
+
+**Cómo va:** **1.215 fallas → 962**, medido el 1 de diciembre.
+
+**Lo que se hizo:**
+
+- **Panel 0.20.1 y 0.20.2, en producción.** Tres normas medían mal: el tema
+  padre contaba como «módulo apagado» (decisión 34), la excepción de bots del
+  propio panel contaba como agujero (decisión 35). Ya no.
+- **Agente 0.7.1:** la norma de contraseñas de aplicación contaba **usuarios**,
+  no contraseñas (`count( (array) '' )` es 1; decisión 36). Arreglado en
+  GitHub y en el PR #3 del tema del jefe, **sin fusionar y sin repartir**: las
+  95 fallas siguen en pantalla.
+- **Editor de código cerrado en 85 sitios** por `wp-config.php`
+  (`DISALLOW_FILE_EDIT`), con copia en `/www/<sitio>/wp-config.php.antes-editor-20261130`.
+- **Registro de usuarios cerrado en 4 sitios** (`users_can_register 0`). El
+  registro de clientes de WooCommerce no se tocó.
+
+**Decisiones de Fer del 30, que mandan:**
+
+- **El agente no se toca más.** Nada de repartir versiones nuevas. Lo que se
+  arregle en los sitios va por `wp-config.php` o WP-CLI por SSH.
+- **No se sube nada a ningún lado** sin que lo pida: ni commits, ni push, ni
+  despliegues.
+- **Un sitio queda intacto** hasta sentarse a analizarlo con el jefe: tiene
+  cuatro administradores con fecha de alta en cero. Todo en
+  `INFORME-2026-11-30-sitio-comprometido.md`.
+
+**Cómo se entra a un sitio por SSH:** los datos salen de la API de Kinsta a
+través del panel en producción —`ssh_connection` del entorno live, usuario =
+columna `nombre` de `swpk_sitios`—. Hay ejemplos de los comandos en el plan.
+
+**Pendiente inmediato:**
+
+**El 1 por la noche, por encargo de Fer, se hizo todo lo que no pedía
+decisión** (sección final del plan; sitio por sitio en
+`NORMAS-bitacora-2026-12-01.md`): staging de elcisne y conprisa sin agente (le
+reportaban al panel como si fueran el live), 84 sitios sin tareas huérfanas,
+19 sin `readme.html`, 8 sin depuración, 3 con `FORCE_SSL_ADMIN`, llaves nuevas
+en los 2 pares clonados, 38 módulos apagados fuera, 9 parches de seguridad y
+Force HTTPS en 12 **por la API de Kinsta** (`POST …/force-https-status`: ya no
+hace falta MyKinsta para eso).
+
+1. **Panel 0.20.3, listo en local, sin commit ni despliegue:** los mu-plugins
+   contaban como «apagados» (decisión 37). Pasa 26 sitios a cumplir. Espera el
+   sí de Fer.
+2. **La lista de lo que espera decisión** está al final del plan, numerada.
+
+### Lo de antes del 30 (estado al 27 de noviembre)
 
 Repasado el 30: **el código está igual que el 27**, la 0.20.0 sigue sin pasar a
 producción, y las fechas que se venían encima están al principio de §6.

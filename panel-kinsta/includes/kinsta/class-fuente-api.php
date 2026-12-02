@@ -260,6 +260,14 @@ class SWPK_Fuente_Api implements SWPK_Fuente {
 				// de módulos apagados denunciara hello-elementor en 86 sitios.
 				$estado_modulo = strtolower( (string) ( $item['status'] ?? '' ) );
 
+				// Y para un plugin, Kinsta manda "must-use" (y "dropin") además de
+				// "active" e "inactive". Un mu-plugin no se puede apagar: corre en
+				// cada visita. Guardarlo como apagado hacía que la norma de
+				// módulos apagados pidiera borrar código que está trabajando —en
+				// 22 sitios, el que calla los avisos de Elementor en WP-CLI—.
+				// Decisión 37.
+				$corre = in_array( $estado_modulo, [ 'active', 'must-use', 'dropin' ], true );
+
 				$filas[] = [
 					'sitio_id'           => (string) $sitio['sitio_id'],
 					'sitio_nombre'       => (string) $sitio['nombre_visible'],
@@ -272,7 +280,7 @@ class SWPK_Fuente_Api implements SWPK_Fuente {
 					'hay_actualizacion'  => $hay,
 					'es_vulnerable'      => (bool) ( $item['is_version_vulnerable'] ?? false ),
 					'auto_update'        => (string) ( $item['auto_update_type'] ?? '' ),
-					'activo'             => 'active' === $estado_modulo,
+					'activo'             => $corre,
 					'es_padre'           => 'parent' === $estado_modulo,
 				];
 			}
