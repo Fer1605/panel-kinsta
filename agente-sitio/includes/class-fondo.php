@@ -465,7 +465,11 @@ class SWA_Fondo {
 	 * de más es mejor que levantar una alarma falsa.
 	 */
 	private static function de_fabrica( string $rol, string $permiso ): bool {
-		return 'editor' === $rol && 'unfiltered_html' === $permiso;
+		// SEO Manager y SEO Editor los crea Yoast clonando al Editor, así que
+		// traen el mismo `unfiltered_html`. Decisión de Fer del 02-12-2026
+		// (opción A): es de fábrica de Yoast, no lo decidió nadie aquí.
+		return 'unfiltered_html' === $permiso
+			&& in_array( $rol, [ 'editor', 'wpseo_manager', 'wpseo_editor' ], true );
 	}
 
 	/** @return array<int,string> */

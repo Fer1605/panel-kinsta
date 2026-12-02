@@ -48,6 +48,7 @@ class SWPK_Admin {
 		add_action( 'admin_post_swpk_aplazar_norma', [ __CLASS__, 'accion_aplazar_norma' ] );
 		add_action( 'admin_post_swpk_borrar_norma', [ __CLASS__, 'accion_borrar_norma' ] );
 		add_action( 'admin_post_swpk_marcar_norma', [ __CLASS__, 'accion_marcar_norma' ] );
+		add_action( 'admin_post_swpk_aceptar_admins', [ __CLASS__, 'accion_aceptar_admins' ] );
 		add_action( 'admin_post_swpk_arreglar', [ __CLASS__, 'accion_arreglar' ] );
 		add_action( 'admin_post_swpk_reseteo_masivo', [ __CLASS__, 'accion_reseteo_masivo' ] );
 		add_action( 'admin_enqueue_scripts', [ __CLASS__, 'estilos' ] );
@@ -1474,7 +1475,7 @@ class SWPK_Admin {
 
 		$campos = [
 			'modo', 'company_id', 'api_key', 'wordfence_key', 'correo_soporte',
-			'correo_ventas', 'correo_caidas', 'dominios_propios',
+			'correo_ventas', 'correo_caidas', 'dominios_propios', 'plugins_de_la_casa',
 		];
 
 		$nuevos = [];
@@ -1690,6 +1691,45 @@ class SWPK_Admin {
 			: 'ok:' . rawurlencode( 'Norma borrada, con todo lo que se había medido de ella.' );
 
 		wp_safe_redirect( self::url_seguridad( 'normas', $mensaje ) );
+		exit;
+	}
+
+	public static function url_aceptar_admins( string $sitio_id, int $tope ): string {
+		return wp_nonce_url(
+			add_query_arg(
+				[ 'action' => 'swpk_aceptar_admins', 'sitio' => $sitio_id, 'tope' => $tope ],
+				admin_url( 'admin-post.php' )
+			),
+			'swpk_aceptar_admins_' . $sitio_id
+		);
+	}
+
+	/** Dar por válidos los administradores de un sitio grande, o quitarlo (tope 0). */
+	public static function accion_aceptar_admins(): void {
+		if ( ! self::puede_administrar() ) {
+			wp_die( 'Sin permiso.' );
+		}
+
+		$sitio_id = isset( $_GET['sitio'] ) ? sanitize_text_field( wp_unslash( (string) $_GET['sitio'] ) ) : '';
+		check_admin_referer( 'swpk_aceptar_admins_' . $sitio_id );
+
+		$tope = isset( $_GET['tope'] ) ? max( 0, (int) $_GET['tope'] ) : 0;
+
+		SWPK_Normas::aceptar_admins( $sitio_id, $tope );
+		SWPK_Estado::olvidar();
+
+		$mensaje = 'ok:' . rawurlencode(
+			$tope > 0
+				? sprintf( 'Dados por válidos %d administradores, con tu nombre y la fecha. Si aparece uno más, vuelve a salir.', $tope )
+				: 'Quitado. Este sitio vuelve a contar con el tope de 5.'
+		);
+
+		wp_safe_redirect(
+			add_query_arg(
+				[ 'page' => self::SLUG . '-sitio', 'sitio' => $sitio_id, 'de' => self::SLUG . '-seguridad', 'swpk_msg' => $mensaje ],
+				admin_url( 'admin.php' )
+			)
+		);
 		exit;
 	}
 

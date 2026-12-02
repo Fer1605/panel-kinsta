@@ -2948,9 +2948,110 @@ class SWPK_Normas {
 		$n    = (int) ( $u['administradores'] ?? 0 );
 		$tope = (int) apply_filters( 'swpk_tope_administradores', 5 );
 
-		return $n <= $tope
-			? [ 'estado' => self::CUMPLE, 'detalle' => sprintf( '%d administrador(es).', $n ) ]
-			: [ 'estado' => self::FALLA, 'detalle' => sprintf( '%d administradores, y lo acordado son %d o menos. Cada uno puede cambiarlo todo.', $n, $tope ) ];
+		if ( $n <= $tope ) {
+			return [ 'estado' => self::CUMPLE, 'detalle' => sprintf( '%d administrador(es).', $n ) ];
+		}
+
+		$si = $sitio ? self::admins_aceptados( (string) $sitio->sitio_id ) : null;
+
+		if ( $si && $n <= $si['tope'] ) {
+			return [ 'estado' => self::CUMPLE, 'detalle' => self::detalle_admins_aceptados( $n, $si ) ];
+		}
+
+		if ( $si ) {
+			return [
+				'estado'  => self::FALLA,
+				'detalle' => sprintf(
+					'%d administradores. Se habían dado por válidos %d el %s: hay %d nuevo(s) que nadie revisó.',
+					$n,
+					$si['tope'],
+					SWPK_Frescura::fmt( 'j \\d\\e F', $si['cuando'] ),
+					$n - $si['tope']
+				),
+			];
+		}
+
+		return [ 'estado' => self::FALLA, 'detalle' => sprintf( '%d administradores, y lo acordado son %d o menos. Cada uno puede cambiarlo todo.', $n, $tope ) ];
+	}
+
+	// ── Sitios grandes: más de cinco administradores, dados por válidos ─────
+	//
+	// Decisión de Fer del 02-12-2026: «van a haber sitios donde sí vamos a
+	// tener más de 5 administradores, porque son sitios muy grandes». No se
+	// sube el tope para todos: se acepta EL NÚMERO de ese sitio, con nombre y
+	// fecha. Si mañana aparece uno más, la norma vuelve a fallar, que es justo
+	// lo que tiene que detectar (un administrador creado por un malware).
+
+	private const OPCION_ADMINS = 'swpk_admins_aceptados';
+
+	/** @return array{tope:int,quien:int,cuando:string}|null */
+	public static function admins_aceptados( string $sitio_id ): ?array {
+		$todos = get_option( self::OPCION_ADMINS, [] );
+		$uno   = is_array( $todos ) ? ( $todos[ $sitio_id ] ?? null ) : null;
+
+		return is_array( $uno ) && ! empty( $uno['tope'] ) ? $uno : null;
+	}
+
+	/** @param array{tope:int,quien:int,cuando:string} $si */
+	private static function detalle_admins_aceptados( int $n, array $si ): string {
+		return sprintf(
+			'%d administradores. Dado por válido por %s el %s: este sitio necesita hasta %d.',
+			$n,
+			self::quien( (int) $si['quien'] ),
+			SWPK_Frescura::fmt( 'j \\d\\e F', $si['cuando'] ),
+			(int) $si['tope']
+		);
+	}
+
+	/**
+	 * Da por válidos los administradores que tiene HOY un sitio, o lo quita
+	 * con $tope = 0. Reescribe el veredicto en el acto, sin esperar al
+	 * reporte de mañana, con el número que se midió la última vez.
+	 */
+	public static function aceptar_admins( string $sitio_id, int $tope, int $quien = 0 ): void {
+		$todos = get_option( self::OPCION_ADMINS, [] );
+		$todos = is_array( $todos ) ? $todos : [];
+		$quien = $quien ?: get_current_user_id();
+
+		if ( $tope > 0 ) {
+			$todos[ $sitio_id ] = [ 'tope' => $tope, 'quien' => $quien, 'cuando' => current_time( 'mysql' ) ];
+		} else {
+			unset( $todos[ $sitio_id ] );
+		}
+
+		update_option( self::OPCION_ADMINS, $todos, false );
+
+		$n    = self::admins_medidos( $sitio_id );
+		$base = (int) apply_filters( 'swpk_tope_administradores', 5 );
+
+		if ( null !== $n && $n > $base ) {
+			$si = self::admins_aceptados( $sitio_id );
+			if ( $si && $n <= $si['tope'] ) {
+				self::anotar( $sitio_id, 'administradores_contados', self::CUMPLE, self::detalle_admins_aceptados( $n, $si ) );
+			} else {
+				self::anotar( $sitio_id, 'administradores_contados', self::FALLA, sprintf( '%d administradores, y lo acordado son %d o menos. Cada uno puede cambiarlo todo.', $n, $base ) );
+			}
+		}
+
+		SWPK_Eventos::registrar(
+			'norma_revisada',
+			$sitio_id,
+			$tope > 0
+				? sprintf( '%s dio por válidos %d administradores en este sitio', self::quien( $quien ), $tope )
+				: sprintf( '%s quitó la aceptación de administradores de este sitio', self::quien( $quien ) ),
+			'info'
+		);
+	}
+
+	/** Cuántos administradores dijo la última medición, leído del veredicto guardado. */
+	public static function admins_medidos( string $sitio_id ): ?int {
+		$fila = self::del_sitio( $sitio_id )['administradores_contados'] ?? null;
+
+		if ( $fila && preg_match( '/^(\d+) administrador/', (string) $fila->detalle, $m ) ) {
+			return (int) $m[1];
+		}
+
+		return null;
 	}
 
 	private static function comprobar_fondo_claves_app( array $r, ?object $sitio ): array {
@@ -3330,6 +3431,7 @@ class SWPK_Normas {
 		}
 
 		$apagados = [];
+		$de_casa  = [];
 
 		foreach ( $filas as $f ) {
 			// Los mu-plugins de la plataforma (hasta la 0.20.2 salían como inactivos) no
@@ -3351,22 +3453,78 @@ class SWPK_Normas {
 				continue;
 			}
 
+			// Lo hecho en casa no falla: queda como recomendación. Ver
+			// es_de_la_casa().
+			if ( self::es_de_la_casa( $f ) ) {
+				$de_casa[] = (string) ( $f->titulo ?: $f->slug );
+				continue;
+			}
+
 			$apagados[] = (string) ( $f->titulo ?: $f->slug );
 		}
 
+		$recomienda = $de_casa
+			? sprintf(
+				' Recomendación: %s hecho(s) por nosotros y apagado(s) aquí (%s%s). Si ya no se usan, desinstalarlos.',
+				SWPK_Vista::plural( count( $de_casa ), 'módulo', 'módulos' ),
+				implode( ', ', array_slice( $de_casa, 0, 6 ) ),
+				count( $de_casa ) > 6 ? '…' : ''
+			)
+			: '';
+
 		if ( ! $apagados ) {
-			return [ 'estado' => self::CUMPLE, 'detalle' => 'No hay nada instalado que esté apagado.' ];
+			return [
+				'estado'  => self::CUMPLE,
+				'detalle' => $de_casa ? ltrim( $recomienda ) : 'No hay nada instalado que esté apagado.',
+			];
 		}
 
 		return [
 			'estado'  => self::FALLA,
 			'detalle' => sprintf(
-				'%s instalado(s) pero apagado(s): %s%s. Los archivos siguen ahí y se pueden pedir desde internet.',
+				'%s instalado(s) pero apagado(s): %s%s. Los archivos siguen ahí y se pueden pedir desde internet.%s',
 				SWPK_Vista::plural( count( $apagados ), 'módulo', 'módulos' ),
 				implode( ', ', array_slice( $apagados, 0, 6 ) ),
-				count( $apagados ) > 6 ? '…' : ''
+				count( $apagados ) > 6 ? '…' : '',
+				$recomienda
 			),
 		];
+	}
+
+	/**
+	 * ¿Este módulo lo hicimos nosotros?
+	 *
+	 * Decisión de Fer del 02-12-2026: los plugins propios apagados se dejan y
+	 * se anotan como recomendación —«si no se usan, desinstalarlos»—, no como
+	 * incumplimiento. Lo nuestro no tiene a nadie fuera que lo deje de
+	 * parchar, que es el riesgo de fondo de un plugin apagado y olvidado.
+	 *
+	 * La API de Kinsta no dice el autor, así que se reconoce por el nombre:
+	 * el prefijo «SW ·» de la casa, los temas hijos (los hace cada proyecto)
+	 * y los nombres que se escriben en Ajustes → Correos → «Plugins de la
+	 * casa» (allí y no aquí: son nombres de clientes y el repositorio es
+	 * público). Un plugin propio que no siga la convención saldrá como
+	 * apagado normal hasta que se agregue.
+	 */
+	private static function es_de_la_casa( object $f ): bool {
+		$titulo = (string) ( $f->titulo ?? '' );
+		$slug   = (string) ( $f->slug ?? '' );
+
+		if ( str_starts_with( $titulo, 'SW ·' ) || str_starts_with( $slug, 'sw-' ) ) {
+			return true;
+		}
+
+		if ( 'tema' === (string) ( $f->tipo ?? '' ) && str_ends_with( $slug, '-child' ) ) {
+			return true;
+		}
+
+		foreach ( array_merge( [ 'Solución Web' ], SWPK_Ajustes::plugins_de_la_casa() ) as $n ) {
+			if ( false !== mb_stripos( $titulo, $n ) ) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	private static function comprobar_inv_estado( array $r, ?object $sitio ): array {

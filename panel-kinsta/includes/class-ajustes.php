@@ -39,6 +39,10 @@ class SWPK_Ajustes {
 			// Vacía, el aviso va solo a soporte.
 			'correo_caidas'     => '',
 			'dominios_propios'  => 'solucionweb.com',
+			// Nombres de plugins hechos por nosotros, además de los «SW ·».
+			// Ver SWPK_Normas::es_de_la_casa(). Aquí y no en el código porque
+			// son nombres de clientes y el repositorio es público.
+			'plugins_de_la_casa' => '',
 			'etiqueta_desarrollo' => '',
 			'etiqueta_auto'       => '',
 			'etiqueta_no_update'  => '',
@@ -228,6 +232,12 @@ class SWPK_Ajustes {
 	public static function en_modo_demo(): bool {
 		$a = self::todos();
 		return 'demo' === $a['modo'] || '' === $a['api_key'] || '' === $a['company_id'];
+	}
+
+	/** @return array<int,string> */
+	public static function plugins_de_la_casa(): array {
+		$crudo = (string) self::obtener( 'plugins_de_la_casa', '' );
+		return array_values( array_filter( array_map( 'trim', explode( ',', $crudo ) ) ) );
 	}
 
 	public static function dominios_propios(): array {

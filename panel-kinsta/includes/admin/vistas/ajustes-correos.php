@@ -104,6 +104,19 @@ $a = SWPK_Ajustes::todos();
 				</p>
 			</td>
 		</tr>
+		<tr>
+			<th scope="row"><label for="plugins_de_la_casa">Plugins de la casa</label></th>
+			<td>
+				<input type="text" class="regular-text" name="plugins_de_la_casa" id="plugins_de_la_casa" value="<?php echo esc_attr( (string) ( $a['plugins_de_la_casa'] ?? '' ) ); ?>">
+				<p class="description">
+					Si uno de estos está apagado en un sitio, sale como recomendación y no como incumplimiento.
+					<?php echo wp_kses_post( SWPK_Vista::ayuda(
+						'Separados por coma. Basta con una parte del nombre del plugin, por ejemplo «Buscador de vehículos». '
+						. 'Los que empiezan con «SW ·» y los temas hijos ya cuentan solos.'
+					) ); ?>
+				</p>
+			</td>
+		</tr>
 	</table>
 	<?php submit_button( 'Guardar' ); ?>
 	<?php SWPK_Vista::caja_cerrar(); ?>
