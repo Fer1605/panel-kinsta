@@ -279,6 +279,12 @@ class SWPK_Correos {
 			return 'simulado';
 		}
 
+		// Sitios inventados: armado y no enviado. Ver SWPK_Bitacora::enviar().
+		if ( SWPK_Bitacora::con_datos_de_prueba() ) {
+			SWPK_Bitacora::registrar( $tipo, $destinatarios, $asunto, $cuerpo, $sitio_id, 'simulado', SWPK_Bitacora::MOTIVO_DATOS_DE_PRUEBA );
+			return 'simulado';
+		}
+
 		return SWPK_Bitacora::enviar( $tipo, $destinatarios, $asunto, $cuerpo, $sitio_id ) ? 'enviado' : 'fallo';
 	}
 

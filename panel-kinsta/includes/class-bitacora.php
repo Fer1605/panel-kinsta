@@ -45,6 +45,16 @@ class SWPK_Bitacora {
 		];
 	}
 
+	public const MOTIVO_DATOS_DE_PRUEBA = 'El panel está con datos de prueba (falta la llave de Kinsta): se armó pero no se envió.';
+
+	/**
+	 * ¿Este panel está con los sitios inventados de SWPK_Fuente_Demo, fuera
+	 * del WordPress local? Entonces ningún aviso sale. Ver enviar().
+	 */
+	public static function con_datos_de_prueba(): bool {
+		return 'local' !== wp_get_environment_type() && swpk_fuente()->es_demo();
+	}
+
 	/**
 	 * Manda un correo y lo registra. Si el envío falla, también queda registrado:
 	 * un fallo silencioso en la evidencia es peor que no tener evidencia.
@@ -63,6 +73,34 @@ class SWPK_Bitacora {
 
 		if ( ! $destinatarios ) {
 			self::registrar( $tipo, [], $asunto, $cuerpo_html, $sitio_id, 'sin_destinatario', 'No había a quién enviarle.' );
+			return false;
+		}
+
+		// ── Con datos de prueba no sale nada ────────────────────────────────
+		//
+		// 01-12-2026: llegaron cinco «[Sigue caído]» de Hotel Casa Antigua,
+		// Ferretería La Esperanza… sitios que no existen. Una copia del panel
+		// sin la llave de Kinsta se pasa sola a SWPK_Fuente_Demo, el monitor
+		// sondea sus dominios `.ejemplo.gt`, nunca contestan, y el aviso salía
+		// de verdad a soporte. Una alarma falsa enseña a no leer las de verdad.
+		//
+		// Aquí y no en cada aviso, porque el monitor llama a este método
+		// directo y no pasa por SWPK_Correos. Se registra igual, como
+		// «armado, no salió», para que se vea qué se habría mandado.
+		//
+		// Quedan fuera dos casos: la prueba que uno se manda a sí mismo
+		// (la pidió alguien con un clic) y el WordPress local, que captura el
+		// correo en un archivo y es donde se prueban los avisos.
+		if ( self::RES_PRUEBA !== $resultado_ok && self::con_datos_de_prueba() ) {
+			self::registrar(
+				$tipo,
+				$destinatarios,
+				$asunto,
+				$cuerpo_html,
+				$sitio_id,
+				'simulado',
+				self::MOTIVO_DATOS_DE_PRUEBA
+			);
 			return false;
 		}
 

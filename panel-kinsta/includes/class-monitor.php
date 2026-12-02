@@ -1239,12 +1239,15 @@ class SWPK_Monitor {
 		if ( $segundos < 60 ) {
 			return $segundos . ' segundos';
 		}
-		if ( $segundos < 3600 ) {
-			return sprintf( '%d minutos', (int) round( $segundos / 60 ) );
+		// Se redondea el total a minutos ANTES de partirlo en horas: si no,
+		// 17 h 59 min 40 s salía «17h 60min» en vez de «18 horas».
+		$total   = (int) round( $segundos / 60 );
+		$horas   = intdiv( $total, 60 );
+		$minutos = $total % 60;
+		if ( 0 === $horas ) {
+			return sprintf( '%d minutos', $minutos );
 		}
-		$horas   = (int) floor( $segundos / 3600 );
-		$minutos = (int) round( ( $segundos % 3600 ) / 60 );
-		return $minutos ? sprintf( '%dh %dmin', $horas, $minutos ) : sprintf( '%d horas', $horas );
+		return $minutos ? sprintf( '%dh %dmin', $horas, $minutos ) : ( 1 === $horas ? '1 hora' : sprintf( '%d horas', $horas ) );
 	}
 
 	/** @return array<int,object> */
