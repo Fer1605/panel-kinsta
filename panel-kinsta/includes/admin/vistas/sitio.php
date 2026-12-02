@@ -1231,14 +1231,6 @@ $url_pestana = static fn( string $s ) => add_query_arg(
 							<a class="button button-small" href="<?php
 								echo esc_url( SWPK_Admin::url_marcar_norma( $clave, $sitio_id, SWPK_Normas::FALLA ) );
 							?>">No</a>
-						<?php elseif ( 'administradores_contados' === $clave && SWPK_Normas::admins_aceptados( $sitio_id ) ) : ?>
-							<a class="button button-small" href="<?php
-								echo esc_url( SWPK_Admin::url_aceptar_admins( $sitio_id, 0 ) );
-							?>">Quitar lo aceptado</a>
-						<?php elseif ( 'administradores_contados' === $clave && SWPK_Normas::FALLA === $estado && SWPK_Normas::admins_medidos( $sitio_id ) ) : ?>
-							<a class="button button-small" href="<?php
-								echo esc_url( SWPK_Admin::url_aceptar_admins( $sitio_id, (int) SWPK_Normas::admins_medidos( $sitio_id ) ) );
-							?>">Dar por válido</a>
 						<?php elseif ( $se_puede_pedir ) : ?>
 							<a class="button button-small <?php echo SWPK_Normas::FALLA === $estado ? 'button-primary' : ''; ?>" href="<?php
 								echo esc_url( SWPK_Admin::url_arreglar( $clave, $sitio_id ) );
