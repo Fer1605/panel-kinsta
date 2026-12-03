@@ -229,6 +229,43 @@ Es un ajuste encendido de fábrica, no una constante, porque el panel tiene que
 poder decir en el reporte si está puesto y porque un cliente que sí quiera los
 avisos de WordPress debe poder quedarse como está.
 
+### Cuándo una tarea programada tiene dueño (agente 0.8.1)
+
+Hasta 0.8.0 una tarea era «sin dueño» si su gancho no tenía función enganchada
+(`has_action()`) en el momento en que medía el agente. Eso dio **falso positivo
+en 90 sitios**. Muchos plugins enganchan la función de su tarea solo donde la
+usan —en el escritorio, o cuando corre el cron— y el agente mide desde otra
+petición, así que no la ve. Revisado por SSH el 03-12-2026 en los 80 sitios de
+Auto update y Desarrollo: en todos, el plugin dueño estaba activo.
+`wpseo-reindex` (Yoast) salía en 77; también `um_*_scheduled_events` (Ultimate
+Member), `cmplz_*` (Complianz) y los `*_ts_tracker_send_event` de los plugins
+de Tyche (`wcal_`, `orddd_lite_`, `cpp_lite_`).
+
+**Borrar esas tareas habría sido dañino**: son de plugins vivos.
+
+Desde 0.8.1 un gancho sin función enganchada todavía tiene dueño si su nombre
+dice de qué plugin instalado es:
+
+1. **Prefijos conocidos** (`DUENOS_CONOCIDOS` en `class-fondo.php`), para los
+   plugins cuyo gancho no se parece a su carpeta: `wpseo` → `wordpress-seo`,
+   `um_` → `ultimate-member`, `cmplz_` → `complianz…`, `wcal_` →
+   `woocommerce-abandon…`, `orddd_` → `order-delivery-date…`, `cpp_lite_` →
+   `wp-content-copy-protect…`, y unos cuantos más (`wc_`, `gform_`, `wpcf7`,
+   `rank_math`…). Basta con que haya una carpeta que empiece así, para que
+   cuenten la versión gratis y la de pago.
+2. **Regla general**: el gancho empieza con la carpeta, el archivo principal
+   o el text domain de un plugin instalado —guiones y guiones bajos se
+   comparan igual—, o con la primera palabra de la carpeta si tiene cinco
+   letras o más y no es genérica (`complianz-gdpr` da dueño a `complianz_*`,
+   pero `custom-post-type-ui` no da dueño a `custom_*`). Los nombres de menos
+   de cuatro letras no entran: van en la lista.
+
+Cuenta el plugin **instalado**, activo o no, y los mu-plugins. Uno apagado
+sigue siendo dueño de su tarea; si se borra, la tarea sí queda sola y sale.
+
+Lo que esto deja de ver: el gancho de un plugin borrado que comparte prefijo
+con otro que sigue instalado. Es raro, y se prefirió a noventa alarmas falsas.
+
 ### Dos guardas contra hacer lento el reporte
 
 `SWA_Formularios` mira como mucho 200 archivos buscando una muestra y 5000

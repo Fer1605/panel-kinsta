@@ -82,6 +82,44 @@ class SWA_Fondo {
 	];
 
 	/**
+	 * Prefijos de gancho que no se parecen al nombre de su plugin.
+	 *
+	 * Prefijo del gancho → principio de la carpeta del plugin. Basta con que
+	 * haya una carpeta que empiece así: cubre la versión gratis y la de pago
+	 * (`wordpress-seo` y `wordpress-seo-premium`). Salen de lo que se vio por
+	 * SSH el 03-12-2026: todos estos se marcaban como huérfanos con el plugin
+	 * activo.
+	 */
+	private const DUENOS_CONOCIDOS = [
+		'wpseo'            => 'wordpress-seo',           // Yoast SEO.
+		'yoast'            => 'wordpress-seo',
+		'um_'              => 'ultimate-member',
+		'cmplz_'           => 'complianz',
+		'wcal_'            => 'woocommerce-abandon',     // Abandoned Cart (Tyche).
+		'orddd_'           => 'order-delivery-date',     // Order Delivery Date (Tyche).
+		'cpp_lite_'        => 'wp-content-copy-protect', // Content Copy Protection (Tyche).
+		'wc_'              => 'woocommerce',
+		'action_scheduler' => 'woocommerce',
+		'wf'               => 'wordfence',
+		'updraft'          => 'updraftplus',
+		'rank_math'        => 'seo-by-rank-math',
+		'rocket_'          => 'wp-rocket',
+		'sucuriscan_'      => 'sucuri-scanner',
+		'wpcf7'            => 'contact-form-7',
+		'gform_'           => 'gravityforms',
+	];
+
+	/**
+	 * Primeras palabras de carpeta que no dicen de quién es nada. Sin esto,
+	 * tener `custom-post-type-ui` daría dueño a cualquier `custom_algo`.
+	 */
+	private const PALABRAS_GENERICAS = [
+		'wordpress', 'custom', 'simple', 'advanced', 'ultimate', 'super',
+		'smart', 'better', 'really', 'social', 'admin', 'email', 'contact',
+		'cookie', 'google', 'theme', 'media', 'image', 'post', 'user',
+	];
+
+	/**
 	 * @return array<string,mixed>
 	 */
 	public static function medir( bool $completo = true ): array {
@@ -493,6 +531,13 @@ class SWA_Fondo {
 	 * se afirma cuál: se cuenta y se nombran las primeras, para que una persona
 	 * mire.
 	 *
+	 * `has_action()` solo no alcanza. Muchos plugins enganchan la función de
+	 * su tarea únicamente donde la van a usar —en el escritorio o cuando corre
+	 * el cron— y el agente mide desde otra petición, así que no la ve. Con eso
+	 * solo, la norma daba falso positivo en 90 sitios (`wpseo-reindex` con
+	 * Yoast activo en 77). Por eso un gancho también tiene dueño si su prefijo
+	 * es de un plugin instalado: ver `dueno_instalado()`.
+	 *
 	 * @return array<string,mixed>
 	 */
 	private static function tareas(): array {
@@ -502,18 +547,24 @@ class SWA_Fondo {
 			return [ 'huerfanas' => [], 'total' => 0 ];
 		}
 
+		$carpetas  = self::carpetas_de_plugins();
 		$huerfanas = [];
 		$total     = 0;
 
 		foreach ( $cron as $ganchos ) {
 			foreach ( (array) $ganchos as $gancho => $_ ) {
 				++$total;
+				$gancho = (string) $gancho;
 
-				if ( 'wp_' === substr( (string) $gancho, 0, 3 ) || has_action( (string) $gancho ) ) {
+				if ( 'wp_' === substr( $gancho, 0, 3 ) || has_action( $gancho ) ) {
 					continue;
 				}
 
-				$huerfanas[ (string) $gancho ] = true;
+				if ( self::dueno_instalado( $gancho, $carpetas ) ) {
+					continue;
+				}
+
+				$huerfanas[ $gancho ] = true;
 			}
 		}
 
@@ -522,6 +573,117 @@ class SWA_Fondo {
 			'cuantas'   => count( $huerfanas ),
 			'total'     => $total,
 		];
+	}
+
+	/**
+	 * Lo que identifica a cada plugin instalado: la carpeta, el nombre del
+	 * archivo principal y el text domain. Activo o no: el plugin apagado
+	 * todavía es dueño de su tarea, y si se borra, la tarea sí se queda sola.
+	 * Los mu-plugins cuentan igual.
+	 *
+	 * @return array{carpetas: array<int,string>, nombres: array<int,string>}
+	 */
+	private static function carpetas_de_plugins(): array {
+		if ( ! function_exists( 'get_plugins' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/plugin.php';
+		}
+
+		$carpetas = [];
+		$nombres  = [];
+
+		$todos = get_plugins();
+
+		if ( function_exists( 'get_mu_plugins' ) ) {
+			$todos += get_mu_plugins();
+		}
+
+		foreach ( $todos as $archivo => $datos ) {
+			$carpeta = strtolower( (string) strtok( (string) $archivo, '/' ) );
+			$carpeta = preg_replace( '/\.php$/', '', $carpeta );
+
+			$carpetas[] = $carpeta;
+			$nombres[]  = $carpeta;
+			$nombres[]  = strtolower( basename( (string) $archivo, '.php' ) );
+
+			if ( ! empty( $datos['TextDomain'] ) ) {
+				$nombres[] = strtolower( (string) $datos['TextDomain'] );
+			}
+		}
+
+		return [
+			'carpetas' => array_values( array_unique( $carpetas ) ),
+			'nombres'  => array_values( array_unique( $nombres ) ),
+		];
+	}
+
+	/**
+	 * ¿El nombre del gancho dice de qué plugin instalado es?
+	 *
+	 * Dos maneras, en este orden:
+	 *
+	 *   1. Los prefijos conocidos de `DUENOS_CONOCIDOS`, para los plugins cuyo
+	 *      gancho no se parece a su carpeta (`wpseo` es Yoast, `um_` es
+	 *      Ultimate Member).
+	 *   2. La regla general: el gancho empieza con la carpeta, el archivo
+	 *      principal o el text domain de un plugin, con guiones o con guiones
+	 *      bajos, y seguido de `_`, `-` o nada. `complianz_scan` es de
+	 *      `complianz-gdpr` si el plugin está; `wpforms_email_summaries` es de
+	 *      `wpforms-lite`.
+	 *
+	 * Los nombres de menos de cuatro letras no entran en la regla general:
+	 * con tres, `seo_` o `pro_` coinciden con cualquier cosa. Esos van en la
+	 * lista.
+	 *
+	 * Lo que esto no ve: el gancho de un plugin con el prefijo de otro que sí
+	 * está instalado. Es raro y se prefiere a una alarma falsa en noventa
+	 * sitios.
+	 *
+	 * @param array{carpetas: array<int,string>, nombres: array<int,string>} $plugins
+	 */
+	private static function dueno_instalado( string $gancho, array $plugins ): bool {
+		$gancho = strtolower( $gancho );
+
+		foreach ( self::DUENOS_CONOCIDOS as $prefijo => $carpeta ) {
+			if ( ! str_starts_with( $gancho, $prefijo ) ) {
+				continue;
+			}
+
+			foreach ( $plugins['carpetas'] as $hay ) {
+				if ( str_starts_with( $hay, $carpeta ) ) {
+					return true;
+				}
+			}
+		}
+
+		// Con guiones bajos en los dos lados: `complianz-gdpr` y
+		// `complianz_gdpr_x` se comparan igual.
+		$plano = str_replace( '-', '_', $gancho );
+
+		foreach ( $plugins['nombres'] as $nombre ) {
+			$nombre = str_replace( '-', '_', $nombre );
+
+			if ( strlen( $nombre ) < 4 ) {
+				continue;
+			}
+
+			// La carpeta entera, o su primera palabra si es larga:
+			// `complianz_gdpr` → `complianz`, `wpforms_lite` → `wpforms`.
+			$candidatos = [ $nombre ];
+			$primera    = strtok( $nombre, '_' );
+
+			if ( false !== $primera && strlen( $primera ) >= 5
+				&& ! in_array( $primera, self::PALABRAS_GENERICAS, true ) ) {
+				$candidatos[] = $primera;
+			}
+
+			foreach ( $candidatos as $c ) {
+				if ( $plano === $c || str_starts_with( $plano, $c . '_' ) ) {
+					return true;
+				}
+			}
+		}
+
+		return false;
 	}
 
 	// ─────────────────────────────────────────────────────────────────────────
